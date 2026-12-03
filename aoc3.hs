@@ -1,12 +1,35 @@
-import Data.List (elemIndex)
-import Data.Maybe (fromJust)
+import Data.List ((!?))
+import Data.Set qualified as Set
 
 main :: IO ()
-main = interact (show . sum . map (solve . map (read . pure)) . lines)
+main = interact (show . part2 . map (map fst . filter ((== '#') . snd) . zip [(0 :: Int) ..]) . lines)
 
-solve :: [Int] -> Int
-solve = go 12 0
-  where
-    go 0 acc _ = acc
-    go n acc bs = let m = maximum (take (length bs - n + 1) bs) in
-      go (n - 1) (acc * 10 + m) (drop (fromJust (elemIndex m bs) + 1) bs)
+part1 :: [[Int]] -> Int
+part1 [] = 0
+part1 (ts : tss) =
+  sum
+    [ 1
+    | t1 <- ts
+    , t2 <- ts
+    , Just ts' <- [tss !? (t2 - t1 - 1)]
+    , t1 `elem` ts'
+    , t2 `elem` ts'
+    ]
+    + part1 tss
+
+part2 :: [[Int]] -> Int
+part2 tss =
+  sum
+    [ 1
+    | (x1, y1) <- ps
+    , (x2, y2) <- ps
+    , x2 > x1
+    , y2 >= y1
+    , let dx = x2 - x1
+    , let dy = y2 - y1
+    , (x2 - dy, y2 + dx) `Set.member` s
+    , (x1 - dy, y1 + dx) `Set.member` s
+    ]
+ where
+  ps = [(x, y) | (y, xs) <- zip [(0 :: Int) ..] tss, x <- xs]
+  s = Set.fromList ps
