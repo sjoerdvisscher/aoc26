@@ -1,17 +1,15 @@
-import Data.List.Split (splitOn)
+import Data.List (elemIndex, sortOn)
 
 main :: IO ()
-main = interact (show . sum . map count . parse)
+main = interact (show . part1 0 . part2)
 
-parse :: String -> [(Integer, Integer)]
-parse = map ((\[a,b] -> (read a, read b)) . splitOn "-") . splitOn ","
+part1 :: Int -> String -> Int
+part1 n "" = n
+part1 n (c : cs) = part1 (n + s') cs
+ where
+  Just p = c `elemIndex` "roygbv"
+  s = (p - n + 600000000) `mod` 6
+  s' = if s == 0 then 6 else s
 
-count :: (Integer, Integer) -> Integer
-count (l, h) = sum [n | n <- [l..h], test2 (show n)]
-
-test1 :: String -> Bool
-test1 s = let (a, b) = splitAt (length s `div` 2) s in a == b
-
-test2 :: String -> Bool
-test2 s = let l = length s in
-  or [ take l (cycle (take i s)) == s | i <- [1..l `div` 2], l `mod` i == 0]
+part2 :: String -> String
+part2 = sortOn (`elemIndex` "rvbgyo")
