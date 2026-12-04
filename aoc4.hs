@@ -1,19 +1,16 @@
-main :: IO ()
-main = interact (show . val . lines)
+import Data.Maybe (catMaybes)
 
-val :: [String] -> Int
-val lns0 = sum (map (length . filter (== 'x')) (fixed lns0))
-  where
-    go lns = [[ if c == '@' && p < 4 then 'x' else c
-              | x <- [0..h-1]
-              , let c = lns !! y !! x
-              , let p::Int = sum [ 1 | dx <- [-1..1], dy <- [-1..1]
-                                     , dx /= 0 || dy /= 0
-                                     , let xx = x + dx, let yy = y + dy
-                                     , xx >= 0, xx < w
-                                     , yy >= 0, yy < h
-                                     , lns !! yy !! xx == '@' ]]
-             | y <- [0..w-1]]
-    fixed lns = let lns' = go lns in if lns' == lns then lns else fixed lns'
-    w = length (lns0 !! 0)
-    h = length lns0
+main :: IO ()
+main = interact (show . solve . concat . lines)
+
+solve :: String -> Int
+solve s = length $ head $ catMaybes [go (replicate n '?') s | n <- [1 ..]]
+ where
+  go m "" = Just m
+  go (m : ms) (c : cs) = do
+    m' <- match m c
+    go (ms ++ [m']) cs
+  match '?' c = Just c
+  match m '?' = Just m
+  match m c | m == c = Just m
+  match _ _ = Nothing
