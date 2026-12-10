@@ -1,11 +1,11 @@
 cabal-version: 3.6
-name: aoc25
+name: aoc26
 version: 0
 
 common aoc
   ghc-options: -Wall -O2 -threaded -rtsopts -with-rtsopts=-N12
   default-language: GHC2024
-  default-extensions:
+  default-extensions: ViewPatterns
   build-depends:
     , base
     , text >= 2.1.2
@@ -20,12 +20,12 @@ common aoc
     , linear
     , hashable
     , pqueue
-    , astar
     , mtl
     , maximal-cliques
     , deepseq
     , data-interval
     , sbv
+    , search-algorithms >= 0.3.5
 
 executable aoc1
   import: aoc

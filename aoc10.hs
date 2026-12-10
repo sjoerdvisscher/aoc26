@@ -1,47 +1,45 @@
-import Data.Bits
-import Data.List (transpose)
-import Data.SBV
-import System.IO.Unsafe (unsafePerformIO)
-import Debug.Trace (traceShowId, traceShow)
-import Data.Set qualified as Set
+import Algorithm.Search (aStarAssoc)
+import Data.List.Split (splitOn)
+import Data.Maybe (fromJust)
 
 main :: IO ()
-main = interact (show . sum . map (solve2' . parse . words) . lines)
+main = interact (show . product . map (part2 . lines) . splitOn "\n\n")
 
-parse :: [String] -> (Int, [[Int]], [Int])
-parse ss = (parseTarget (head ss), map parseList (chop ss), parseList (last ss))
-  where
-    parseTarget = read . ("0b" ++) . reverse . map (\c -> if c == '#' then '1' else '0') . chop
-    parseList = read . wrap . chop
-    chop = tail . init
-    wrap s = "[" ++ s ++ "]"
+part1 :: [String] -> Int
+part1 m = sum [route (x + 1, 1) (x + w - 1, h - 1) | n <- [0 .. cnt - 1], let x = n * w]
+ where
+  cnt = length $ filter (== '@') $ m !! 1
+  w = (length (m !! 0) - 1) `div` cnt
+  h = length m - 1
+  route :: (Int, Int) -> (Int, Int) -> Int
+  route from to@(x2, y2) =
+    fst
+      $ fromJust
+      $ aStarAssoc
+        (\(x, y) -> [((x', y'), 1) | (dx, dy) <- [(0, 1), (0, -1), (1, 0), (-1, 0)], let x' = x + dx, let y' = y + dy, m !! y' !! x' /= '#'])
+        (\(x1, y1) -> abs (x2 - x1) + abs (y2 - y1))
+        (\p -> p == to)
+        from
 
-solve1 :: (Int, [[Int]], [Int]) -> Int
-solve1 (target, buttons, _) = minimum [popCount i | i::Int <- [0..bit (length buttons) - 1], calc i == target]
-  where
-    calc i = getXor . foldMap (Xor . snd) . filter (testBit i . fst) . zip [0..] . map (sum . map bit) $ buttons
-
-solve2 :: (Int, [[Int]], [Int]) -> Integer
-solve2 (_, buttons, js) = traceShowId $ minimum $ map sum res
-  where
-    res :: [[Integer]] = unsafePerformIO $ extractModels <$> allSat constraints
-    buttons' = map (\button -> map (\i -> literal $ if i `elem` button then 1::Integer else 0) [0..length js - 1]) buttons
-    constraints = do
-      xs <- mkFreeVars (length buttons)
-      let rowEq row r = sum (zipWith (*) xs row) .== r
-      solve $ zipWith rowEq (transpose buttons') (map (literal . fromIntegral) js) ++ map (.>= 0) xs
-
--- implementation of https://www.reddit.com/r/adventofcode/comments/1pk87hl/2025_day_10_part_2_bifurcate_your_way_to_victory/
-solve2' :: (Int, [[Int]], [Int]) -> Int
-solve2' (_, buttons, js) = traceShowId $ go (Set.singleton (0, js, 1))
-  where
-    go set = if all (== 0) r then c else go (set' <> Set.fromList opts)
-      where
-        ((c, r, f), set') = Set.deleteFindMin set
-        opts = [ (c + popCount i * f, map (`div` 2) r', f * 2)
-          | i::Int <- [0..bit (length buttons) - 1]
-          , let bs = foldMap snd . filter (testBit i . fst) . zip [0..] $ buttons
-          , let r' = map (\(k, j) -> j - length (filter (== k) bs)) (zip [0..] r)
-          , all even r'
-          , all (>= 0) r'
-          ]
+part2 :: [String] -> Int
+part2 m = route $ unzip [((x + 1, 1), (x + w - 1, h - 1)) | n <- [0 .. cnt - 1], let x = n * w]
+ where
+  cnt = length $ filter (== '@') $ m !! 1
+  w = (length (m !! 0) - 1) `div` cnt
+  h = length m - 1
+  route :: ([(Int, Int)], [(Int, Int)]) -> Int
+  route (froms, tos) =
+    fst
+      $ fromJust
+      $ aStarAssoc
+        ( \ps ->
+            map (,1) $
+              filter
+                (/= ps)
+                [ [if m !! y' !! x' /= '#' then (x', y') else (x, y) | (x, y) <- ps, let x' = x + dx, let y' = y + dy]
+                | (dx, dy) <- [(0, 1), (0, -1), (1, 0), (-1, 0)]
+                ]
+        )
+        (\ps -> maximum (map abs $ zipWith (-) (map fst ps) (map fst tos)) + maximum (map abs $ zipWith (-) (map snd ps) (map snd tos)))
+        (\ps -> ps == tos)
+        froms
